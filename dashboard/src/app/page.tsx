@@ -14,7 +14,6 @@ import {
   weeklyPractices,
   books,
 } from "@/lib/data/research";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Accordion,
   AccordionContent,
@@ -31,35 +30,46 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 
-const colorMap = {
-  blue: "bg-blue-500/10 border-blue-500/30 text-blue-300",
-  emerald: "bg-emerald-500/10 border-emerald-500/30 text-emerald-300",
-  violet: "bg-violet-500/10 border-violet-500/30 text-violet-300",
-  amber: "bg-amber-500/10 border-amber-500/30 text-amber-300",
-  rose: "bg-rose-500/10 border-rose-500/30 text-rose-300",
-} as const;
-
-const typeBadgeColors: Record<string, string> = {
-  research: "bg-blue-500/20 text-blue-300 border-blue-500/30",
-  analysis: "bg-purple-500/20 text-purple-300 border-purple-500/30",
-  news: "bg-green-500/20 text-green-300 border-green-500/30",
-  guide: "bg-amber-500/20 text-amber-300 border-amber-500/30",
-  framework: "bg-cyan-500/20 text-cyan-300 border-cyan-500/30",
-  book: "bg-rose-500/20 text-rose-300 border-rose-500/30",
-};
-
-const sections = [
-  ...new Set(findings.map((f) => f.section)),
+/* ── nav items ── */
+const navItems = [
+  { id: "overview", label: "Overview" },
+  { id: "findings", label: "Findings" },
+  { id: "practices", label: "Daily Practices" },
+  { id: "books", label: "Reading List" },
+  { id: "sources", label: "Sources" },
+  { id: "audit", label: "Audit" },
 ];
 
+const sections = [...new Set(findings.map((f) => f.section))];
+
+/* ── summary card colors (warm palette) ── */
+const summaryColors = [
+  "bg-[#e8ede5] border-[#c5d4be]",
+  "bg-[#f5ebe0] border-[#e0cdb8]",
+  "bg-[#e8ede5] border-[#c5d4be]",
+  "bg-[#f5ebe0] border-[#e0cdb8]",
+  "bg-[#7b8e6f] border-[#6a7d5f] text-white",
+];
+
+const typeBadgeColors: Record<string, string> = {
+  research: "bg-[#e8ede5] text-[#5a6b50] border-[#c5d4be]",
+  analysis: "bg-[#f0e6f6] text-[#7a5a8a] border-[#d9c4e5]",
+  news: "bg-[#e8ede5] text-[#5a6b50] border-[#c5d4be]",
+  guide: "bg-[#f5ebe0] text-[#8b7355] border-[#e0cdb8]",
+  framework: "bg-[#e0eef5] text-[#4a7a8a] border-[#b8d4e0]",
+  book: "bg-[#f5ebe0] text-[#a67a52] border-[#e0cdb8]",
+};
+
 export default function Dashboard() {
-  const [activeTab, setActiveTab] = useState("summary");
+  const [activeSection, setActiveSection] = useState("overview");
+  const [activeSubSection, setActiveSubSection] = useState(sections[0]);
   const [sourceSearch, setSourceSearch] = useState("");
   const [sourceTypeFilter, setSourceTypeFilter] = useState<string>("all");
-  const [highlightedSource, setHighlightedSource] = useState<string | null>(null);
+  const [highlightedSource, setHighlightedSource] = useState<string | null>(
+    null
+  );
 
   const filteredSources = sources.filter((s) => {
     const matchesSearch =
@@ -67,545 +77,788 @@ export default function Dashboard() {
       s.title.toLowerCase().includes(sourceSearch.toLowerCase()) ||
       s.author.toLowerCase().includes(sourceSearch.toLowerCase()) ||
       s.publication.toLowerCase().includes(sourceSearch.toLowerCase());
-    const matchesType = sourceTypeFilter === "all" || s.type === sourceTypeFilter;
+    const matchesType =
+      sourceTypeFilter === "all" || s.type === sourceTypeFilter;
     return matchesSearch && matchesType;
   });
 
   const handleCitationClick = (sourceId: string) => {
-    setActiveTab("sources");
+    setActiveSection("sources");
     setHighlightedSource(sourceId);
     setTimeout(() => {
       const el = document.getElementById(sourceId);
       el?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }, 100);
+    }, 150);
   };
 
-  const SourceLink = ({ id }: { id: string }) => (
+  const Cite = ({ id }: { id: string }) => (
     <button
       onClick={() => handleCitationClick(id)}
-      className="text-blue-400 hover:text-blue-300 text-xs font-mono hover:underline cursor-pointer"
+      className="text-[#7b8e6f] hover:text-[#5a6b50] text-xs font-mono hover:underline cursor-pointer"
     >
       [{id}]
     </button>
   );
 
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 12 ? "Good Morning" : hour < 17 ? "Good Afternoon" : "Good Evening";
+
   return (
-    <div className="min-h-screen bg-background p-4 md:p-8 max-w-7xl mx-auto">
-      {/* Header */}
-      <header className="mb-8">
-        <h1 className="text-2xl md:text-4xl font-bold tracking-tight mb-2">
-          {meta.title}
-        </h1>
-        <div className="flex flex-wrap gap-2 items-center text-muted-foreground text-sm">
-          <Badge variant="outline">{meta.date}</Badge>
-          <Badge variant="outline">{meta.sourceCount} Sources</Badge>
-          <Badge variant="outline">{meta.subQuestions} Sub-Questions</Badge>
-          <Badge variant="outline">{meta.depth}</Badge>
-          <Badge variant="outline" className="bg-emerald-500/10 text-emerald-400 border-emerald-500/30">
-            Audit Score: {meta.auditScore}/100
-          </Badge>
-        </div>
-      </header>
+    <div className="min-h-screen bg-[#f5f1eb] p-4 md:p-6 lg:p-8">
+      <div className="max-w-[1400px] mx-auto flex gap-6">
+        {/* ── Sidebar ── */}
+        <aside className="hidden md:flex flex-col w-[280px] shrink-0 bg-white rounded-3xl p-6 shadow-sm h-fit sticky top-8">
+          <div className="mb-6">
+            <h2
+              className="text-xl font-medium italic"
+              style={{ fontFamily: "var(--font-serif)" }}
+            >
+              {greeting}, Tay!
+            </h2>
+            <p className="text-sm text-[#8b8178] mt-1">
+              What would you like to explore about the research?
+            </p>
+          </div>
 
-      {/* Stats Bar */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-8">
-        {keyStats.map((stat) => (
-          <Card key={stat.label} className="bg-card/50">
-            <CardContent className="p-4 text-center">
-              <div className="text-2xl md:text-3xl font-bold text-primary">
-                {stat.value}
-              </div>
-              <div className="text-xs text-muted-foreground mt-1 leading-tight">
-                {stat.label}
-              </div>
+          <div className="relative mb-6">
+            <svg
+              className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8b8178]"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+              />
+            </svg>
+            <input
+              type="text"
+              placeholder="Search"
+              className="w-full bg-[#f5f1eb] rounded-xl px-4 py-2.5 text-sm placeholder-[#8b8178] outline-none focus:ring-2 focus:ring-[#7b8e6f]/30"
+              onChange={(e) => {
+                if (e.target.value) {
+                  setActiveSection("sources");
+                  setSourceSearch(e.target.value);
+                }
+              }}
+            />
+          </div>
+
+          <nav className="space-y-1">
+            {navItems.map((item) => (
               <button
-                onClick={() => handleCitationClick(stat.source)}
-                className="text-blue-400/60 hover:text-blue-300 text-[10px] font-mono mt-1 cursor-pointer"
+                key={item.id}
+                onClick={() => setActiveSection(item.id)}
+                className={`w-full text-left px-3 py-2.5 rounded-xl text-[15px] transition-colors cursor-pointer ${
+                  activeSection === item.id
+                    ? "bg-[#e8ede5] text-[#2d2a26] font-medium"
+                    : "text-[#8b8178] hover:text-[#2d2a26] hover:bg-[#f5f1eb]"
+                }`}
               >
-                [{stat.source}]
+                {item.label}
               </button>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+            ))}
+          </nav>
 
-      {/* Main Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="w-full flex flex-wrap h-auto gap-1 bg-muted/50 p-1">
-          <TabsTrigger value="summary" className="flex-1 min-w-[100px]">Summary</TabsTrigger>
-          <TabsTrigger value="findings" className="flex-1 min-w-[100px]">Findings</TabsTrigger>
-          <TabsTrigger value="practices" className="flex-1 min-w-[100px]">Daily Practices</TabsTrigger>
-          <TabsTrigger value="books" className="flex-1 min-w-[80px]">Books</TabsTrigger>
-          <TabsTrigger value="sources" className="flex-1 min-w-[100px]">Sources</TabsTrigger>
-          <TabsTrigger value="audit" className="flex-1 min-w-[80px]">Audit</TabsTrigger>
-        </TabsList>
+          {/* Metadata badges */}
+          <div className="mt-8 pt-6 border-t border-[#e5ddd3] space-y-2">
+            <div className="flex items-center gap-2 text-xs text-[#8b8178]">
+              <span className="w-2 h-2 rounded-full bg-[#7b8e6f]" />
+              {meta.sourceCount} Sources Cited
+            </div>
+            <div className="flex items-center gap-2 text-xs text-[#8b8178]">
+              <span className="w-2 h-2 rounded-full bg-[#c4956a]" />
+              Audit Score: {meta.auditScore}/100
+            </div>
+            <div className="flex items-center gap-2 text-xs text-[#8b8178]">
+              <span className="w-2 h-2 rounded-full bg-[#8b7355]" />
+              {meta.date}
+            </div>
+          </div>
+        </aside>
 
-        {/* Summary Tab */}
-        <TabsContent value="summary" className="mt-6">
-          <h2 className="text-xl font-semibold mb-4">Executive Summary</h2>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {executiveSummary.map((item, i) => (
-              <Card
-                key={i}
-                className={`border ${colorMap[item.color]}`}
+        {/* ── Main Content ── */}
+        <main className="flex-1 min-w-0">
+          {/* Mobile nav */}
+          <div className="md:hidden flex gap-2 overflow-x-auto pb-4 mb-4">
+            {navItems.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => setActiveSection(item.id)}
+                className={`shrink-0 px-4 py-2 rounded-full text-sm transition-colors cursor-pointer ${
+                  activeSection === item.id
+                    ? "bg-[#7b8e6f] text-white"
+                    : "bg-white text-[#8b8178]"
+                }`}
               >
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-base">{item.point}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    {item.detail}
-                  </p>
-                  <div className="flex gap-1 mt-3">
-                    {item.sources.map((s) => (
-                      <SourceLink key={s} id={s} />
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
+                {item.label}
+              </button>
             ))}
           </div>
-        </TabsContent>
 
-        {/* Findings Tab */}
-        <TabsContent value="findings" className="mt-6">
-          <h2 className="text-xl font-semibold mb-4">Research Findings</h2>
-          <Tabs defaultValue={sections[0]} className="w-full">
-            <TabsList className="w-full flex flex-wrap h-auto gap-1 bg-muted/30 p-1 mb-4">
-              {sections.map((section) => (
-                <TabsTrigger key={section} value={section} className="text-xs flex-1 min-w-[120px]">
-                  {section}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-            {sections.map((section) => (
-              <TabsContent key={section} value={section}>
+          {/* ═══════════ OVERVIEW ═══════════ */}
+          {activeSection === "overview" && (
+            <div className="space-y-6">
+              {/* So What? Header */}
+              <div className="mb-2">
+                <p className="text-sm font-medium text-[#7b8e6f] tracking-wide uppercase mb-2">
+                  The Big Picture
+                </p>
+                <h1
+                  className="text-3xl md:text-[2.75rem] leading-tight text-[#2d2a26]"
+                  style={{ fontFamily: "var(--font-serif)" }}
+                >
+                  AI will create 78 million net new jobs —<br />
+                  <span className="text-[#7b8e6f]">
+                    but only for those who invest in human skills.
+                  </span>
+                </h1>
+              </div>
+
+              {/* Stat Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {keyStats.slice(0, 3).map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="bg-white rounded-2xl p-5 shadow-sm border border-[#e5ddd3]"
+                  >
+                    <p className="text-xs text-[#8b8178] mb-1">{stat.label}</p>
+                    <p
+                      className="text-4xl font-normal text-[#2d2a26]"
+                      style={{ fontFamily: "var(--font-serif)" }}
+                    >
+                      {stat.value}
+                      <span className="text-sm font-sans text-[#7b8e6f] ml-2">
+                        <Cite id={stat.source} />
+                      </span>
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Executive Summary Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {executiveSummary.map((item, i) => (
+                  <div
+                    key={i}
+                    className={`rounded-2xl p-5 border shadow-sm ${summaryColors[i] || summaryColors[0]}`}
+                  >
+                    <h3
+                      className={`text-base font-medium mb-2 ${i === 4 ? "text-white" : "text-[#2d2a26]"}`}
+                    >
+                      {item.point}
+                    </h3>
+                    <p
+                      className={`text-sm leading-relaxed ${i === 4 ? "text-white/80" : "text-[#8b8178]"}`}
+                    >
+                      {item.detail}
+                    </p>
+                    <div className="flex gap-1 mt-3">
+                      {item.sources.map((s) => (
+                        <Cite key={s} id={s} />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Bottom stat row */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {keyStats.slice(3).map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="bg-white rounded-2xl p-5 shadow-sm border border-[#e5ddd3]"
+                  >
+                    <p className="text-xs text-[#8b8178] mb-1">{stat.label}</p>
+                    <p
+                      className="text-4xl font-normal text-[#2d2a26]"
+                      style={{ fontFamily: "var(--font-serif)" }}
+                    >
+                      {stat.value}
+                      <span className="text-sm font-sans text-[#7b8e6f] ml-2">
+                        <Cite id={stat.source} />
+                      </span>
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ═══════════ FINDINGS ═══════════ */}
+          {activeSection === "findings" && (
+            <div className="space-y-6">
+              <h1
+                className="text-3xl text-[#2d2a26]"
+                style={{ fontFamily: "var(--font-serif)" }}
+              >
+                Research Findings
+              </h1>
+
+              {/* Section pills */}
+              <div className="flex flex-wrap gap-2">
+                {sections.map((section) => (
+                  <button
+                    key={section}
+                    onClick={() => setActiveSubSection(section)}
+                    className={`px-4 py-2 rounded-full text-sm transition-colors cursor-pointer ${
+                      activeSubSection === section
+                        ? "bg-[#7b8e6f] text-white"
+                        : "bg-white text-[#8b8178] border border-[#e5ddd3] hover:border-[#7b8e6f]"
+                    }`}
+                  >
+                    {section}
+                  </button>
+                ))}
+              </div>
+
+              {/* Findings accordion */}
+              <div className="bg-white rounded-2xl shadow-sm border border-[#e5ddd3] overflow-hidden">
                 <Accordion className="w-full">
                   {findings
-                    .filter((f) => f.section === section)
+                    .filter((f) => f.section === activeSubSection)
                     .map((finding) => (
-                      <AccordionItem key={finding.id} value={finding.id}>
-                        <AccordionTrigger className="text-left">
+                      <AccordionItem
+                        key={finding.id}
+                        value={finding.id}
+                        className="border-b border-[#e5ddd3] last:border-b-0 px-6"
+                      >
+                        <AccordionTrigger className="text-left py-5 hover:no-underline">
                           <div>
-                            <span className="font-medium">{finding.title}</span>
-                            <p className="text-sm text-muted-foreground font-normal mt-1">
+                            <span className="font-medium text-[#2d2a26]">
+                              {finding.title}
+                            </span>
+                            <p className="text-sm text-[#8b8178] font-normal mt-1">
                               {finding.summary}
                             </p>
                           </div>
                         </AccordionTrigger>
-                        <AccordionContent>
-                          <ul className="space-y-2 ml-4">
+                        <AccordionContent className="pb-5">
+                          <ul className="space-y-3 ml-1">
                             {finding.details.map((detail, i) => (
-                              <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
-                                <span className="text-primary mt-1.5 shrink-0 w-1.5 h-1.5 rounded-full bg-primary inline-block" />
+                              <li
+                                key={i}
+                                className="text-sm text-[#5a5550] flex items-start gap-3"
+                              >
+                                <span className="mt-1.5 shrink-0 w-2 h-2 rounded-full bg-[#7b8e6f] inline-block" />
                                 {detail}
                               </li>
                             ))}
                           </ul>
-                          <div className="flex gap-1 mt-4">
+                          <div className="flex gap-1.5 mt-4 ml-5">
                             {finding.sources.map((s) => (
-                              <SourceLink key={s} id={s} />
+                              <Cite key={s} id={s} />
                             ))}
                           </div>
                         </AccordionContent>
                       </AccordionItem>
                     ))}
                 </Accordion>
-              </TabsContent>
-            ))}
-          </Tabs>
-        </TabsContent>
+              </div>
+            </div>
+          )}
 
-        {/* Daily Practices Tab */}
-        <TabsContent value="practices" className="mt-6">
-          <h2 className="text-xl font-semibold mb-4">Daily Practice System</h2>
+          {/* ═══════════ DAILY PRACTICES ═══════════ */}
+          {activeSection === "practices" && (
+            <div className="space-y-6">
+              <h1
+                className="text-3xl text-[#2d2a26]"
+                style={{ fontFamily: "var(--font-serif)" }}
+              >
+                Daily Practice System
+              </h1>
 
-          <div className="space-y-6">
-            {/* Morning Ritual */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  Morning Ritual
-                  <Badge variant="outline" className="font-normal">30 minutes</Badge>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-[100px]">Time</TableHead>
-                      <TableHead>Practice</TableHead>
-                      <TableHead className="w-[120px]">Skill</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {morningRitual.map((p, i) => (
-                      <TableRow key={i}>
-                        <TableCell className="font-mono text-xs text-muted-foreground">{p.time}</TableCell>
-                        <TableCell className="text-sm">{p.practice}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline" className="text-xs font-normal">{p.skill}</Badge>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
+              {/* Morning Ritual */}
+              <div className="bg-white rounded-2xl shadow-sm border border-[#e5ddd3] p-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <h2
+                    className="text-xl text-[#2d2a26]"
+                    style={{ fontFamily: "var(--font-serif)" }}
+                  >
+                    Morning Ritual
+                  </h2>
+                  <span className="text-xs text-[#7b8e6f] bg-[#e8ede5] px-3 py-1 rounded-full">
+                    30 minutes
+                  </span>
+                </div>
+                <div className="space-y-0">
+                  {morningRitual.map((p, i) => (
+                    <div
+                      key={i}
+                      className="flex items-center gap-4 py-3 border-b border-[#f0ebe3] last:border-b-0"
+                    >
+                      <span className="text-xs text-[#8b8178] font-mono w-16 shrink-0">
+                        {p.time}
+                      </span>
+                      <span className="text-sm text-[#2d2a26] flex-1">
+                        {p.practice}
+                      </span>
+                      <span className="text-xs text-[#7b8e6f] bg-[#e8ede5] px-2.5 py-1 rounded-full shrink-0">
+                        {p.skill}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
 
-            {/* Throughout the Day */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
+              {/* Throughout the Day */}
+              <div className="bg-[#e8ede5] rounded-2xl p-6 border border-[#c5d4be]">
+                <h2
+                  className="text-xl text-[#2d2a26] mb-4"
+                  style={{ fontFamily: "var(--font-serif)" }}
+                >
                   Throughout the Day
-                  <Badge variant="outline" className="font-normal">Ongoing</Badge>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
+                </h2>
                 <ul className="space-y-3">
                   {[
-                    { practice: "Active listening — in one conversation, focus entirely on understanding", skill: "EI" },
-                    { practice: "Intellectual standard of the week — notice clarity, precision, or your tracked standard", skill: "Critical Thinking" },
-                    { practice: "Pause before reacting — create space between stimulus and response", skill: "Adaptability" },
-                    { practice: 'Ask "what assumptions am I making?" before accepting information', skill: "Critical Thinking" },
-                    { practice: "Tell one story instead of presenting raw data", skill: "Communication" },
+                    {
+                      practice:
+                        "Active listening — in one conversation, focus entirely on understanding",
+                      skill: "EI",
+                    },
+                    {
+                      practice:
+                        "Intellectual standard of the week — notice clarity, precision, or your tracked standard",
+                      skill: "Critical Thinking",
+                    },
+                    {
+                      practice:
+                        "Pause before reacting — create space between stimulus and response",
+                      skill: "Adaptability",
+                    },
+                    {
+                      practice:
+                        'Ask "what assumptions am I making?" before accepting information',
+                      skill: "Critical Thinking",
+                    },
+                    {
+                      practice:
+                        "Tell one story instead of presenting raw data",
+                      skill: "Communication",
+                    },
                   ].map((item, i) => (
-                    <li key={i} className="flex items-start justify-between gap-4">
-                      <span className="text-sm flex items-start gap-2">
-                        <span className="text-primary mt-1.5 shrink-0 w-1.5 h-1.5 rounded-full bg-primary inline-block" />
+                    <li
+                      key={i}
+                      className="flex items-start justify-between gap-4"
+                    >
+                      <span className="text-sm text-[#2d2a26] flex items-start gap-2">
+                        <span className="mt-1.5 shrink-0 w-2 h-2 rounded-full bg-[#7b8e6f] inline-block" />
                         {item.practice}
                       </span>
-                      <Badge variant="outline" className="text-xs font-normal shrink-0">{item.skill}</Badge>
+                      <span className="text-xs text-[#5a6b50] bg-white/60 px-2.5 py-1 rounded-full shrink-0">
+                        {item.skill}
+                      </span>
                     </li>
                   ))}
                 </ul>
-              </CardContent>
-            </Card>
+              </div>
 
-            {/* Evening Review */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  Evening Review
-                  <Badge variant="outline" className="font-normal">10 minutes</Badge>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-[100px]">Time</TableHead>
-                      <TableHead>Practice</TableHead>
-                      <TableHead className="w-[120px]">Skill</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {eveningReview.map((p, i) => (
-                      <TableRow key={i}>
-                        <TableCell className="font-mono text-xs text-muted-foreground">{p.time}</TableCell>
-                        <TableCell className="text-sm">{p.practice}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline" className="text-xs font-normal">{p.skill}</Badge>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-
-            {/* Weekly Practices */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  Weekly Practices
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-[100px]">Day</TableHead>
-                      <TableHead>Practice</TableHead>
-                      <TableHead className="w-[80px]">Duration</TableHead>
-                      <TableHead className="w-[140px]">Skill</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {weeklyPractices.map((p, i) => (
-                      <TableRow key={i}>
-                        <TableCell className="font-medium text-sm">{p.time}</TableCell>
-                        <TableCell className="text-sm">{p.practice}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{p.duration}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline" className="text-xs font-normal">{p.skill}</Badge>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
-
-        {/* Books Tab */}
-        <TabsContent value="books" className="mt-6">
-          <h2 className="text-xl font-semibold mb-4">Essential Reading List</h2>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {books.map((book, i) => (
-              <Card key={i} className="bg-card/50">
-                <CardHeader className="pb-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <CardTitle className="text-base leading-tight">{book.title}</CardTitle>
-                    <Badge variant="outline" className="text-[10px] shrink-0 font-normal">
-                      {book.category}
-                    </Badge>
-                  </div>
-                  <p className="text-sm text-muted-foreground">by {book.author}</p>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-muted-foreground">{book.description}</p>
-                  {book.sourceId && (
-                    <div className="mt-2">
-                      <SourceLink id={book.sourceId} />
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </TabsContent>
-
-        {/* Sources Tab */}
-        <TabsContent value="sources" className="mt-6">
-          <h2 className="text-xl font-semibold mb-4">Source Registry</h2>
-
-          <div className="flex flex-col sm:flex-row gap-3 mb-4">
-            <Input
-              placeholder="Search sources..."
-              value={sourceSearch}
-              onChange={(e) => setSourceSearch(e.target.value)}
-              className="sm:max-w-xs"
-            />
-            <div className="flex flex-wrap gap-1">
-              {["all", "research", "analysis", "news", "guide", "framework", "book"].map(
-                (type) => (
-                  <Badge
-                    key={type}
-                    variant={sourceTypeFilter === type ? "default" : "outline"}
-                    className="cursor-pointer capitalize"
-                    onClick={() => setSourceTypeFilter(type)}
+              {/* Evening Review */}
+              <div className="bg-white rounded-2xl shadow-sm border border-[#e5ddd3] p-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <h2
+                    className="text-xl text-[#2d2a26]"
+                    style={{ fontFamily: "var(--font-serif)" }}
                   >
-                    {type}
-                  </Badge>
-                )
-              )}
-            </div>
-          </div>
-
-          <div className="rounded-md border overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[80px]">ID</TableHead>
-                  <TableHead>Title</TableHead>
-                  <TableHead className="w-[120px]">Author</TableHead>
-                  <TableHead className="w-[80px]">Type</TableHead>
-                  <TableHead className="w-[60px]">Date</TableHead>
-                  <TableHead className="w-[100px]">Relevance</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredSources.map((source) => (
-                  <TableRow
-                    key={source.id}
-                    id={source.id}
-                    className={
-                      highlightedSource === source.id
-                        ? "bg-blue-500/10 ring-1 ring-blue-500/30"
-                        : ""
-                    }
-                  >
-                    <TableCell className="font-mono text-xs">{source.id}</TableCell>
-                    <TableCell>
-                      <a
-                        href={source.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-sm text-blue-400 hover:underline"
-                      >
-                        {source.title}
-                      </a>
-                      <div className="text-xs text-muted-foreground mt-1">
-                        {source.keyClaims[0]}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{source.author}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className={`text-[10px] ${typeBadgeColors[source.type] || ""}`}>
-                        {source.type}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{source.date}</TableCell>
-                    <TableCell>
-                      <div className="flex gap-0.5">
-                        {Array.from({ length: 5 }).map((_, i) => (
-                          <span
-                            key={i}
-                            className={`w-2 h-2 rounded-full ${
-                              i < source.relevance
-                                ? "bg-primary"
-                                : "bg-muted"
-                            }`}
-                          />
-                        ))}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </TabsContent>
-
-        {/* Audit Tab */}
-        <TabsContent value="audit" className="mt-6">
-          <h2 className="text-xl font-semibold mb-4">Research Audit</h2>
-
-          <div className="grid gap-6 md:grid-cols-2">
-            {/* Audit Scores */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Audit Scores</CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  Overall: <span className="font-bold text-emerald-400">{meta.auditScore}/100</span>
-                </p>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {auditResults.map((item) => (
-                  <div key={item.category}>
-                    <div className="flex justify-between text-sm mb-1">
-                      <span>{item.category}</span>
-                      <span className="flex items-center gap-2">
-                        <Badge
-                          variant="outline"
-                          className={`text-[10px] ${
-                            item.rating === "Strong"
-                              ? "text-emerald-400 border-emerald-500/30"
-                              : item.rating === "Adequate"
-                              ? "text-amber-400 border-amber-500/30"
-                              : "text-red-400 border-red-500/30"
-                          }`}
-                        >
-                          {item.rating}
-                        </Badge>
-                        {item.score}%
+                    Evening Review
+                  </h2>
+                  <span className="text-xs text-[#c4956a] bg-[#f5ebe0] px-3 py-1 rounded-full">
+                    10 minutes
+                  </span>
+                </div>
+                <div className="space-y-0">
+                  {eveningReview.map((p, i) => (
+                    <div
+                      key={i}
+                      className="flex items-center gap-4 py-3 border-b border-[#f0ebe3] last:border-b-0"
+                    >
+                      <span className="text-xs text-[#8b8178] font-mono w-16 shrink-0">
+                        {p.time}
+                      </span>
+                      <span className="text-sm text-[#2d2a26] flex-1">
+                        {p.practice}
+                      </span>
+                      <span className="text-xs text-[#c4956a] bg-[#f5ebe0] px-2.5 py-1 rounded-full shrink-0">
+                        {p.skill}
                       </span>
                     </div>
-                    <Progress value={item.score} className="h-2" />
-                    <p className="text-xs text-muted-foreground mt-1">{item.notes}</p>
+                  ))}
+                </div>
+              </div>
+
+              {/* Weekly Practices */}
+              <div className="bg-white rounded-2xl shadow-sm border border-[#e5ddd3] p-6">
+                <h2
+                  className="text-xl text-[#2d2a26] mb-4"
+                  style={{ fontFamily: "var(--font-serif)" }}
+                >
+                  Weekly Practices
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {weeklyPractices.map((p, i) => (
+                    <div
+                      key={i}
+                      className="bg-[#faf7f2] rounded-xl p-4 border border-[#e5ddd3]"
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm font-medium text-[#2d2a26]">
+                          {p.time}
+                        </span>
+                        <span className="text-xs text-[#8b8178]">
+                          {p.duration}
+                        </span>
+                      </div>
+                      <p className="text-sm text-[#5a5550]">{p.practice}</p>
+                      <span className="inline-block mt-2 text-xs text-[#7b8e6f] bg-[#e8ede5] px-2.5 py-1 rounded-full">
+                        {p.skill}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ═══════════ BOOKS ═══════════ */}
+          {activeSection === "books" && (
+            <div className="space-y-6">
+              <h1
+                className="text-3xl text-[#2d2a26]"
+                style={{ fontFamily: "var(--font-serif)" }}
+              >
+                Essential Reading List
+              </h1>
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {books.map((book, i) => (
+                  <div
+                    key={i}
+                    className="bg-white rounded-2xl p-5 shadow-sm border border-[#e5ddd3] hover:shadow-md transition-shadow"
+                  >
+                    <span className="inline-block text-[10px] text-[#7b8e6f] bg-[#e8ede5] px-2.5 py-1 rounded-full mb-3">
+                      {book.category}
+                    </span>
+                    <h3
+                      className="text-base text-[#2d2a26] mb-1"
+                      style={{ fontFamily: "var(--font-serif)" }}
+                    >
+                      {book.title}
+                    </h3>
+                    <p className="text-sm text-[#8b8178] mb-2">
+                      by {book.author}
+                    </p>
+                    <p className="text-sm text-[#5a5550] leading-relaxed">
+                      {book.description}
+                    </p>
+                    {book.sourceId && (
+                      <div className="mt-3">
+                        <Cite id={book.sourceId} />
+                      </div>
+                    )}
                   </div>
                 ))}
-              </CardContent>
-            </Card>
+              </div>
+            </div>
+          )}
 
-            {/* Coverage Assessment */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Coverage Assessment</CardTitle>
-              </CardHeader>
-              <CardContent>
+          {/* ═══════════ SOURCES ═══════════ */}
+          {activeSection === "sources" && (
+            <div className="space-y-6">
+              <h1
+                className="text-3xl text-[#2d2a26]"
+                style={{ fontFamily: "var(--font-serif)" }}
+              >
+                Source Registry
+              </h1>
+
+              <div className="flex flex-col sm:flex-row gap-3">
+                <Input
+                  placeholder="Search sources..."
+                  value={sourceSearch}
+                  onChange={(e) => setSourceSearch(e.target.value)}
+                  className="sm:max-w-xs bg-white border-[#e5ddd3] rounded-xl"
+                />
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    "all",
+                    "research",
+                    "analysis",
+                    "news",
+                    "guide",
+                    "framework",
+                    "book",
+                  ].map((type) => (
+                    <button
+                      key={type}
+                      className={`px-3 py-1.5 rounded-full text-xs capitalize transition-colors cursor-pointer ${
+                        sourceTypeFilter === type
+                          ? "bg-[#7b8e6f] text-white"
+                          : "bg-white text-[#8b8178] border border-[#e5ddd3] hover:border-[#7b8e6f]"
+                      }`}
+                      onClick={() => setSourceTypeFilter(type)}
+                    >
+                      {type}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl shadow-sm border border-[#e5ddd3] overflow-hidden">
                 <Table>
                   <TableHeader>
-                    <TableRow>
-                      <TableHead>Sub-Question</TableHead>
-                      <TableHead className="w-[70px]">Sources</TableHead>
-                      <TableHead className="w-[90px]">Rating</TableHead>
+                    <TableRow className="border-b-[#e5ddd3]">
+                      <TableHead className="w-[80px] text-[#8b8178]">
+                        ID
+                      </TableHead>
+                      <TableHead className="text-[#8b8178]">Title</TableHead>
+                      <TableHead className="w-[120px] text-[#8b8178]">
+                        Author
+                      </TableHead>
+                      <TableHead className="w-[80px] text-[#8b8178]">
+                        Type
+                      </TableHead>
+                      <TableHead className="w-[60px] text-[#8b8178]">
+                        Date
+                      </TableHead>
+                      <TableHead className="w-[100px] text-[#8b8178]">
+                        Relevance
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {coverageAssessment.map((item) => (
-                      <TableRow key={item.subQuestion}>
-                        <TableCell className="text-sm">{item.subQuestion}</TableCell>
-                        <TableCell className="text-center">{item.sources || "N/A"}</TableCell>
+                    {filteredSources.map((source) => (
+                      <TableRow
+                        key={source.id}
+                        id={source.id}
+                        className={`border-b-[#f0ebe3] ${
+                          highlightedSource === source.id
+                            ? "bg-[#e8ede5]"
+                            : ""
+                        }`}
+                      >
+                        <TableCell className="font-mono text-xs text-[#8b8178]">
+                          {source.id}
+                        </TableCell>
+                        <TableCell>
+                          <a
+                            href={source.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-sm text-[#7b8e6f] hover:underline"
+                          >
+                            {source.title}
+                          </a>
+                          <div className="text-xs text-[#8b8178] mt-1">
+                            {source.keyClaims[0]}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-xs text-[#8b8178]">
+                          {source.author}
+                        </TableCell>
                         <TableCell>
                           <Badge
                             variant="outline"
-                            className={`text-[10px] ${
+                            className={`text-[10px] ${typeBadgeColors[source.type] || ""}`}
+                          >
+                            {source.type}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-xs text-[#8b8178]">
+                          {source.date}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-1">
+                            {Array.from({ length: 5 }).map((_, i) => (
+                              <span
+                                key={i}
+                                className={`w-2 h-2 rounded-full ${
+                                  i < source.relevance
+                                    ? "bg-[#7b8e6f]"
+                                    : "bg-[#e5ddd3]"
+                                }`}
+                              />
+                            ))}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
+          )}
+
+          {/* ═══════════ AUDIT ═══════════ */}
+          {activeSection === "audit" && (
+            <div className="space-y-6">
+              <h1
+                className="text-3xl text-[#2d2a26]"
+                style={{ fontFamily: "var(--font-serif)" }}
+              >
+                Research Audit
+              </h1>
+
+              <div className="grid gap-6 md:grid-cols-2">
+                {/* Audit Scores */}
+                <div className="bg-white rounded-2xl shadow-sm border border-[#e5ddd3] p-6">
+                  <h2
+                    className="text-xl text-[#2d2a26] mb-1"
+                    style={{ fontFamily: "var(--font-serif)" }}
+                  >
+                    Audit Scores
+                  </h2>
+                  <p className="text-sm text-[#8b8178] mb-5">
+                    Overall:{" "}
+                    <span className="font-medium text-[#7b8e6f]">
+                      {meta.auditScore}/100
+                    </span>
+                  </p>
+                  <div className="space-y-4">
+                    {auditResults.map((item) => (
+                      <div key={item.category}>
+                        <div className="flex justify-between text-sm mb-1.5">
+                          <span className="text-[#2d2a26]">
+                            {item.category}
+                          </span>
+                          <span className="flex items-center gap-2">
+                            <span
+                              className={`text-[10px] px-2 py-0.5 rounded-full ${
+                                item.rating === "Strong"
+                                  ? "bg-[#e8ede5] text-[#5a6b50]"
+                                  : "bg-[#f5ebe0] text-[#a67a52]"
+                              }`}
+                            >
+                              {item.rating}
+                            </span>
+                            <span className="text-[#8b8178] text-xs">
+                              {item.score}%
+                            </span>
+                          </span>
+                        </div>
+                        <div className="w-full bg-[#f0ebe3] rounded-full h-2">
+                          <div
+                            className="h-2 rounded-full bg-[#7b8e6f] transition-all"
+                            style={{ width: `${item.score}%` }}
+                          />
+                        </div>
+                        <p className="text-xs text-[#8b8178] mt-1">
+                          {item.notes}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Coverage Assessment */}
+                <div className="bg-white rounded-2xl shadow-sm border border-[#e5ddd3] p-6">
+                  <h2
+                    className="text-xl text-[#2d2a26] mb-4"
+                    style={{ fontFamily: "var(--font-serif)" }}
+                  >
+                    Coverage Assessment
+                  </h2>
+                  <div className="space-y-3">
+                    {coverageAssessment.map((item) => (
+                      <div
+                        key={item.subQuestion}
+                        className="flex items-center justify-between py-2 border-b border-[#f0ebe3] last:border-b-0"
+                      >
+                        <span className="text-sm text-[#2d2a26]">
+                          {item.subQuestion}
+                        </span>
+                        <div className="flex items-center gap-3">
+                          <span className="text-xs text-[#8b8178]">
+                            {item.sources || "N/A"} sources
+                          </span>
+                          <span
+                            className={`text-[10px] px-2 py-0.5 rounded-full ${
                               item.rating === "Strong"
-                                ? "text-emerald-400 border-emerald-500/30"
-                                : "text-amber-400 border-amber-500/30"
+                                ? "bg-[#e8ede5] text-[#5a6b50]"
+                                : "bg-[#f5ebe0] text-[#a67a52]"
                             }`}
                           >
                             {item.rating}
-                          </Badge>
-                        </TableCell>
-                      </TableRow>
+                          </span>
+                        </div>
+                      </div>
                     ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
+                  </div>
+                </div>
 
-            {/* Single-Source Claims */}
-            <Card className="md:col-span-2">
-              <CardHeader>
-                <CardTitle className="text-lg">Single-Source Claims</CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  Claims backed by only one source — lower confidence level
-                </p>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Claim</TableHead>
-                      <TableHead className="w-[100px]">Source</TableHead>
-                      <TableHead className="w-[80px]">Risk</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+                {/* Single-Source Claims */}
+                <div className="md:col-span-2 bg-[#f5ebe0] rounded-2xl p-6 border border-[#e0cdb8]">
+                  <h2
+                    className="text-xl text-[#2d2a26] mb-1"
+                    style={{ fontFamily: "var(--font-serif)" }}
+                  >
+                    Single-Source Claims
+                  </h2>
+                  <p className="text-sm text-[#8b8178] mb-4">
+                    Claims backed by only one source — lower confidence level
+                  </p>
+                  <div className="space-y-3">
                     {[
-                      { claim: "AI could generate $2.9T in U.S. economic value by 2030", source: "src-001", risk: "Low" },
-                      { claim: "83% believe AI will enhance human creativity", source: "src-002", risk: "Medium" },
-                      { claim: "71% of executives rank adaptability as #1 leadership trait", source: "src-008", risk: "Low" },
-                      { claim: "1-in-6 employees pretend to use AI", source: "src-007", risk: "Medium" },
-                      { claim: "6-3-5 method generates 108 ideas in 30 minutes", source: "src-013", risk: "Medium" },
+                      {
+                        claim:
+                          "AI could generate $2.9T in U.S. economic value by 2030",
+                        source: "src-001",
+                        risk: "Low",
+                      },
+                      {
+                        claim:
+                          "83% believe AI will enhance human creativity",
+                        source: "src-002",
+                        risk: "Medium",
+                      },
+                      {
+                        claim:
+                          "71% of executives rank adaptability as #1 leadership trait",
+                        source: "src-008",
+                        risk: "Low",
+                      },
+                      {
+                        claim: "1-in-6 employees pretend to use AI",
+                        source: "src-007",
+                        risk: "Medium",
+                      },
+                      {
+                        claim:
+                          "6-3-5 method generates 108 ideas in 30 minutes",
+                        source: "src-013",
+                        risk: "Medium",
+                      },
                     ].map((item, i) => (
-                      <TableRow key={i}>
-                        <TableCell className="text-sm">{item.claim}</TableCell>
-                        <TableCell>
-                          <SourceLink id={item.source} />
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant="outline"
-                            className={`text-[10px] ${
+                      <div
+                        key={i}
+                        className="flex items-center justify-between bg-white/60 rounded-xl px-4 py-3"
+                      >
+                        <span className="text-sm text-[#2d2a26]">
+                          {item.claim}
+                        </span>
+                        <div className="flex items-center gap-3 shrink-0 ml-4">
+                          <Cite id={item.source} />
+                          <span
+                            className={`text-[10px] px-2 py-0.5 rounded-full ${
                               item.risk === "Low"
-                                ? "text-emerald-400 border-emerald-500/30"
-                                : "text-amber-400 border-amber-500/30"
+                                ? "bg-[#e8ede5] text-[#5a6b50]"
+                                : "bg-[#f5ebe0] text-[#a67a52] border border-[#e0cdb8]"
                             }`}
                           >
                             {item.risk}
-                          </Badge>
-                        </TableCell>
-                      </TableRow>
+                          </span>
+                        </div>
+                      </div>
                     ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
-      </Tabs>
-
-      {/* Footer */}
-      <footer className="mt-12 pt-6 border-t text-center text-xs text-muted-foreground">
-        <p>
-          Deep Research Dashboard — Generated March 12, 2026 — {meta.sourceCount} sources, audit score {meta.auditScore}/100
-        </p>
-      </footer>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
     </div>
   );
 }
